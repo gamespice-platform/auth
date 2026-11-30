@@ -1,0 +1,27 @@
+# Runtime scripts checked by gs-ci scripts/check-gd-perf.py (tools/gd_perf_lint.py).
+# One fnmatch glob per line over tracked paths. Baseline: ci/efficiency/gd-perf.tsv (shrink only).
+addons/gs_auth/backbone/gs_backbone_client.gd
+addons/gs_auth/bridge/gs_auth_admin_source.gd
+addons/gs_auth/client/gs_auth_client.gd
+addons/gs_auth/client/gs_auth_client_envelope.gd
+addons/gs_auth/client/gs_auth_token_store.gd
+addons/gs_auth/client/gs_auth_web_handoff.gd
+addons/gs_auth/gs_auth_api.gd
+addons/gs_auth/gs_auth_config.gd
+addons/gs_auth/gs_auth_identity.gd
+addons/gs_auth/gs_auth_plugin.gd
+addons/gs_auth/local/gs_local_profile_client.gd
+addons/gs_auth/local/gs_local_profile_provider.gd
+addons/gs_auth/local/gs_local_profiles.gd
+addons/gs_auth/server/gs_auth_issuer.gd
+addons/gs_auth/server/gs_auth_provider.gd
+addons/gs_auth/server/gs_auth_server.gd
+addons/gs_auth/server/gs_auth_server_local.gd
+addons/gs_auth/server/gs_auth_server_trust.gd
+addons/gs_auth/server/gs_auth_session_reporter.gd
+addons/gs_auth/server/gs_auth_ticket.gd
+addons/gs_auth/util/gs_jwt.gd
+addons/gs_auth/util/gs_pkce.gd
+
+# Run once or per event (specs, validation, parsing, serialization), not per frame:
+cold+: ^(from_.*|to_.*|describe.*|specs|cvar_specs|set_cvar|follow_cvars|validate.*|parse_.*|_parse_.*|serialize.*|deserialize.*|save.*|_save.*|open.*|close.*|start.*|stop.*|connect.*|disconnect.*)$
