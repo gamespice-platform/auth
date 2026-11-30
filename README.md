@@ -1,4 +1,4 @@
-[![Auth - GameSpice addon](docs/banner.png)](https://moddingcommunity.com/a/27-gs-auth)
+[![Auth - GameSpice addon](https://raw.githubusercontent.com/gamespice-platform/auth/main/docs/banner.png)](https://moddingcommunity.com/a/27-gs-auth)
 
 Sign-in for Godot 4.7+ games and dedicated servers. A player signs in against a web back end, and a game server learns who they are without ever being handed a credential for their account. Part of the [GameSpice](https://github.com/gamespice-platform) family, alongside [GameSpice Core](https://github.com/gamespice-platform/core), [GameSpice Server](https://github.com/gamespice-platform/server) and [GameSpice Cloud](https://github.com/gamespice-platform/cloud).
 
