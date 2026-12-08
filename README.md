@@ -4,10 +4,25 @@ Sign-in for Godot 4.7+ games and dedicated servers. A player signs in against a 
 
 A GameSpice addon, MIT licensed and built with Claude Code. Its headless tests are `auth_demo`, `cfg_selftest` and `session_reporter_selftest` under `examples/`. Sign-in is used in practice: the games in [Zee's Games](https://zeesgames.com) are built on the GameSpice addons and run on live servers.
 
-## Install
+## Install / Getting started
 
 1. Copy `addons/gs_core/` and `addons/gs_auth/` into your project.
 2. Enable both in *Project > Project Settings > Plugins*.
+
+```bash
+git clone https://github.com/gamespice-platform/auth
+cp -r auth/addons/gs_auth your-project/addons/   # then enable the plugin
+```
+
+## What it does
+
+| Topic | What it does |
+| --- | --- |
+| Why tickets | A community server that receives a player's account token could act as that player on the whole site. |
+| Strategies | Set `config.strategy` to one of these. |
+| Local profiles (no cloud) | Not every game needs an identity service. |
+| Configuration | Defaults live in `cfg/addon/gs_auth/auth.yml`. |
+| Limits to know about | `GSAuthServer.hash_password` is salted SHA-256, not argon2, because Godot has no password KDF. |
 
 ## Client
 
@@ -149,6 +164,17 @@ Every game in the collection vendors it:
 - [Look At Me](https://zeesgames.com/look-at-me)
 
 The whole collection is at [zeesgames.com](https://zeesgames.com).
+
+## Documentation
+
+- [`docs/README.md`](docs/README.md): GameSpice Auth docs.
+- [`docs/api-levels.md`](docs/api-levels.md): API levels.
+- [`docs/backbone.md`](docs/backbone.md): The backbone: contracts and the URL.
+- [`docs/history.md`](docs/history.md): History.
+- [`docs/rationale.md`](docs/rationale.md): Rationale moved out of source comments.
+- [`docs/security.md`](docs/security.md): Security decisions worth not undoing.
+- [`docs/strategies.md`](docs/strategies.md): Strategies, local profiles, and providers.
+- [`docs/tickets.md`](docs/tickets.md): Tickets, the issuer, and one seat per account.
 
 ## Status
 
