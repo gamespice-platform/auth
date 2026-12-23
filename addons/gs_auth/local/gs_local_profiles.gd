@@ -206,6 +206,8 @@ func verify(id: String, secret: String, hint: String = "") -> GSResult:
 	# tells somebody enumerating ids which ones exist, which is the list they
 	# would need before guessing anything else.
 	if not (row is Dictionary):
+		# The same work too, or the time taken says what the message does not.
+		_hash_secret(secret, "")
 		return GSResult.fail(
 			GSError.CODE_AUTH, "That profile could not be verified."
 		)

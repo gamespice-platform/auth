@@ -16,7 +16,7 @@ const SECTIONS := 18
 ## Every check this suite runs, including the two at the end that compare the counts. The
 ## section counter cannot see a section that aborted after announcing itself — its remaining
 ## checks simply never run — and a total can. See docs/testing.md.
-const CHECKS := 239
+const CHECKS := 241
 
 
 
@@ -393,6 +393,22 @@ func _check_session_config_refusals(port: int) -> void:
 	)
 
 
+func _test_wrong_key_flood(issuer: GSAuthIssuer, key: String) -> void:
+	# Wrong keys naming a server must not use up that server's own budget.
+	var flood: GSResult = null
+	for _i in range(issuer.tickets_per_minute + 1):
+		flood = issuer._report_for_server("wrong", SERVER_A, {}, "203.0.113.9")
+	_check(
+		"a flood of wrong keys is rate limited",
+		not flood.ok and flood.error.code == GSError.CODE_RATE_LIMITED,
+		flood
+	)
+	var still_heard := issuer._report_for_server(
+		key, SERVER_A, {"users": []}, "203.0.113.9"
+	)
+	_check("and the real server is still heard", still_heard.ok, still_heard)
+
+
 func _test_single_session(keys: Dictionary) -> void:
 	_section("[b]single session[/b]")
 
@@ -404,7 +420,6 @@ func _test_single_session(keys: Dictionary) -> void:
 	ada.provider = "backbone"
 	ada.provider_id = "ada"
 	ada.display_name = "Ada"
-
 
 	_check_session_config_refusals(PORT)
 
@@ -582,6 +597,7 @@ func _test_single_session(keys: Dictionary) -> void:
 		not wrong_key.ok and wrong_key.error.http_status == 401,
 		wrong_key
 	)
+	_test_wrong_key_flood(issuer, KEY_A)
 
 	var other_server := await http.post_json(
 		url + "/session",

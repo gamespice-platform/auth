@@ -19,8 +19,8 @@ func _authenticate_local(credential: Dictionary) -> GSResult:
 
 	if not _accounts.has(username):
 		# The same message and the same work as a wrong password, so the response
-		# does not reveal which usernames exist. The hash runs either way.
-		GSHash.sha256_text(password)
+		# does not reveal which usernames exist. Every round runs either way.
+		hash_password(password, "")
 		return GSResult.fail(
 			GSError.CODE_AUTH, "Incorrect username or password."
 		)

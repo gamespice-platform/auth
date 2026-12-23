@@ -674,7 +674,7 @@ func _dispatch(
 	_respond(peer, 200, res.value)
 
 
-## [code]POST /session[/code]: a server's roster, under its own key (the bearer), rate-limited under the server's name and refused before the roster is read if the key is wrong.
+## [code]POST /session[/code]: a server's roster, under its own key (the bearer). Refused before the roster is read if the key is wrong. A server's own budget is spent only by its own key; wrong keys are limited by caller address, or anybody could silence a server by naming it.
 func _report_for_server(
 	key: String,
 	server_id: String,
@@ -684,15 +684,14 @@ func _report_for_server(
 	if server_id.strip_edges() == "":
 		return GSResult.fail(GSError.CODE_INVALID, "No server id.")
 
-	if not _limiter.allow("server:" + server_id):
-		var err := GSError.make(
-			GSError.CODE_RATE_LIMITED, "Too many roster reports."
-		)
-		err.retry_after = _limiter.retry_after("server:" + server_id)
+	var authorized := authorize_server(server_id, key)
+	var bucket := "server:" + server_id if authorized else "badkey:" + address
+	if not _limiter.allow(bucket):
+		var err := GSError.make(GSError.CODE_RATE_LIMITED, "Too many roster reports.")
+		err.retry_after = _limiter.retry_after(bucket)
 		return GSResult.failure(err)
 
-	# Key first, before the roster is read: an unauthenticated report must not confirm or free a session.
-	if not authorize_server(server_id, key):
+	if not authorized:
 		GSLog.warn(
 			CHANNEL,
 			"a roster report presented a key this issuer does not hold",
