@@ -24,4 +24,4 @@ addons/gs_auth/util/gs_jwt.gd
 addons/gs_auth/util/gs_pkce.gd
 
 # Run once or per event (specs, validation, parsing, serialization), not per frame:
-cold+: ^(from_.*|to_.*|describe.*|specs|cvar_specs|set_cvar|follow_cvars|validate.*|parse_.*|_parse_.*|serialize.*|deserialize.*|save.*|_save.*|open.*|close.*|start.*|stop.*|connect.*|disconnect.*)$
+cold+: ^(from_.*|to_.*|describe.*|specs|cvar_specs|set_cvar|follow_cvars|validate.*|parse_.*|_parse_.*|serialize.*|deserialize.*|save.*|_save.*|open.*|close.*|start.*|stop.*|connect.*|disconnect.*|_send_app|put_app)$

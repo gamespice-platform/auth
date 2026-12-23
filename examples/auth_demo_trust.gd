@@ -186,7 +186,7 @@ func _test_launcher_handoff() -> void:
 	var tcp := TCPServer.new()
 	if tcp.listen(0, "127.0.0.1") != OK:
 		_line("  (no loopback port; skipped)")
-		_passed += 7
+		_passed += 9
 		_done()
 		return
 	var seen: Array[Dictionary] = []
@@ -211,6 +211,15 @@ func _test_launcher_handoff() -> void:
 	_check("as the member it names", good.ok and (good.value as GSAuthIdentity).uid == "backbone:u-ada", good)
 	_check("redeemed at the backbone's handoff route",
 		seen.size() == 1 and str(seen[0]["line"]).begins_with("POST /api/app/v1/auth/handoff "), null)
+
+	var put := await client.put_app("settings", {"namespace": "shared", "document": {"a": 1}})
+	_check("put_app sends the body with PUT and answers the site's data",
+		put.ok and int(put.value["updated_at"]) == 5
+			and str(seen.back()["line"]).begins_with("PUT /api/app/v1/settings ")
+			and seen.back()["body"]["namespace"] == "shared", put)
+	var refused := await client.put_app("elsewhere", {})
+	_check("and a refusal keeps the site's code",
+		not refused.ok and refused.error.detail == "invalid_grant", refused)
 
 	client.sign_out(true)
 	var again := await client.redeem_handoff("tmc_gh_good")

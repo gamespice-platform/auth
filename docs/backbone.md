@@ -19,7 +19,7 @@ Verified against website-city's source. If these drift, gs-auth breaks here:
 | `POST /api/content/server/integration/users` | `IngestServerUsersInput` | `GSBackboneClient.report_users` |
 | `GET /api/integration/v1/user/lookup` | `IngestUserLookupInput` | `GSBackboneClient.lookup_user` |
 
-`GSAuthClient.post_app` / `get_app` are the seam for anything a PLAYER reports about themselves; `GSBackboneClient.post_integration` / `get_integration` are the seam other addons reach the backbone through as a server.
+`GSAuthClient.post_app` / `put_app` / `get_app` are the seam for anything a PLAYER reports about themselves; `GSBackboneClient.post_integration` / `get_integration` are the seam other addons reach the backbone through as a server.
 
 Details that are easy to get wrong and are already handled:
 

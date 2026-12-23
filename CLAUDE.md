@@ -24,7 +24,7 @@ Read the family [CLAUDE.md](../../CLAUDE.md) and [docs/backbone.md](../../docs/b
 | `addons/gs_auth/gs_auth_config.gd` | strategies and endpoints; `validate()` enforces the invariants |
 | `addons/gs_auth/gs_auth_identity.gd` | who a player is; `uid` is namespaced `provider:id` |
 | `addons/gs_auth/util/` | `GSJwt` (compact JWS, algorithm pinned by the verifier), `GSPkce` |
-| `addons/gs_auth/client/` | `GSAuthClient` (device flow, rotating refresh, tickets, `post_app` / `get_app`), `GSAuthTokenStore` (read the caveat), `GSAuthWebHandoff` |
+| `addons/gs_auth/client/` | `GSAuthClient` (device flow, rotating refresh, tickets, `post_app` / `put_app` / `get_app`), `GSAuthTokenStore` (read the caveat), `GSAuthWebHandoff` |
 | `addons/gs_auth/local/` | `GSLocalProfiles`, `GSLocalProfileProvider`, `GSLocalProfileClient` (the client's secrets, keyed by server) |
 | `addons/gs_auth/server/` | `GSAuthTicket` (read the class doc), `GSAuthIssuer` (minting and the session table), `GSAuthSessionReporter`, `GSAuthProvider`, `GSAuthServer` (registers as `gs_auth_server`) |
 | `addons/gs_auth/backbone/` | `GSBackboneClient`: server self-reporting; `post_integration` / `get_integration` are the seams other addons use |
@@ -81,7 +81,7 @@ Read the family [CLAUDE.md](../../CLAUDE.md) and [docs/backbone.md](../../docs/b
 | Which site groups are admins | `GSAuthAdminSource` and `role_flags` |
 | Where the backbone is | `backbone_url` via env, argv or JSON (web: a shipped JSON file) |
 | What a server reports to the site | `GSBackboneClient.report_stats` / `report_users`, `report_roster` |
-| Anything a player reports about themselves | `GSAuthClient.post_app` / `get_app` |
+| Anything a player reports about themselves | `GSAuthClient.post_app` / `put_app` / `get_app` |
 | Embedding the issuer in another service | `listen_port = 0`, `issue_for_token()` |
 
 Deliberately not here: the OAuth authorization-code flow, platform SSO, Ed25519, binding a ticket to the transport's keys. [strategies](docs/strategies.md#deliberately-not-here)

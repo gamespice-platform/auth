@@ -825,18 +825,22 @@ func release_session(issuer_url: String) -> GSResult:
 ##
 ## The player-side counterpart of [method GSBackboneClient.post_integration]. Returns the envelope's [code]data[/code].
 func post_app(path: String, body: Dictionary) -> GSResult:
+	return await _send_app(false, path, body)
+
+
+## PUTs a whole document to an app API endpoint. See [method post_app].
+func put_app(path: String, body: Dictionary) -> GSResult:  # perf-lint: allow untyped_array a JSON body, as in post_app
+	return await _send_app(true, path, body)
+
+
+func _send_app(put: bool, path: String, body: Dictionary) -> GSResult:  # perf-lint: allow untyped_array a JSON body, once per request
 	var token := await valid_access_token()
 	if not token.ok:
 		return token
-
-	var res := await _http.post_json(
-		config.app_endpoint(path), body,
-		{"Authorization": "Bearer %s" % token.value}
-	)
-	if not res.ok:
-		return _app_refusal(res, "The request was refused.")
-
-	return _unwrap_any(res.value)
+	var headers := {"Authorization": "Bearer %s" % token.value}
+	if put:
+		return _app_reply(await _http.put_json(config.app_endpoint(path), body, headers))
+	return _app_reply(await _http.post_json(config.app_endpoint(path), body, headers))
 
 
 ## GETs an app API endpoint with this player's own token. See [method post_app].
@@ -852,11 +856,7 @@ func get_app(path: String, query: Dictionary = {}) -> GSResult:
 			parts.append("%s=%s" % [str(key).uri_encode(), str(query[key]).uri_encode()])
 		url += "?" + "&".join(parts)
 
-	var res := await _http.get_json(url, {"Authorization": "Bearer %s" % token.value})
-	if not res.ok:
-		return _app_refusal(res, "The request was refused.")
-
-	return _unwrap_any(res.value)
+	return _app_reply(await _http.get_json(url, {"Authorization": "Bearer %s" % token.value}))
 
 
 func describe() -> Dictionary:

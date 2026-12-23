@@ -390,6 +390,9 @@ func _launcher_stub_serve(tcp: TCPServer, seen: Array[Dictionary], spent: Array)
 				status = 200
 				answer = {"ok": true, "data": {"accessToken": "game-access", "refreshToken": "game-refresh",
 					"expiresIn": 900, "user": {"id": "u-ada", "name": "Ada", "username": "ada"}, "appId": 7}}
+			if head.begins_with("PUT /api/app/v1/settings "):
+				status = 200
+				answer = {"ok": true, "data": {"updated_at": 5}}
 			var text := JSON.stringify(answer)
 			peer.put_data(("HTTP/1.1 %d X\r\nContent-Type: application/json\r\nContent-Length: %d\r\nConnection: close\r\n\r\n%s"
 				% [status, text.to_utf8_buffer().size(), text]).to_utf8_buffer())

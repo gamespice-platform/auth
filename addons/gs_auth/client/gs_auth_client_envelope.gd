@@ -17,6 +17,11 @@ func _unwrap_any(response: Variant) -> GSResult:
 	return GSResult.success(d)
 
 
+## An app API reply: its `data`, or the site's own refusal.
+func _app_reply(res: GSResult) -> GSResult:
+	return _unwrap_any(res.value) if res.ok else _app_refusal(res, "The request was refused.")
+
+
 ## The app API's own error, when it sent one: flat `{ok: false, code, message, retryAfter?}`
 ## as website-city sends it, or the nested `{error: {code, message}}` shape. Keeps the
 ## site's code and message instead of the fallback text.
