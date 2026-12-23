@@ -33,6 +33,9 @@ signal token_refreshed()
 ## signed every device out. Show this as a security notice, not a generic error.
 signal session_revoked(reason: String)
 
+## The refresh in flight finished with [param res]; see [method refresh].
+signal _refresh_settled(res: GSResult)
+
 @export_group("Configuration")
 
 @export var config: GSAuthConfig = null
@@ -56,6 +59,7 @@ var _refresh_timer: Timer = null
 var _signing_in: bool = false
 var _cancelled: bool = false
 var _started: bool = false
+var _refreshing: bool = false
 
 
 func _ready() -> void:
@@ -470,31 +474,36 @@ func cancel_sign_in() -> void:
 		GSLog.info(CHANNEL, "login cancelled")
 
 
-## Rotates the credential pair.
-##
-## The backbone retires the old refresh token on every use, so `token_reuse` means a retired token came back (a race or theft) and every device is signed out: clear the store and tell the player.
+## Rotates the credential pair. Callers that overlap share one request: the same refresh token sent twice is `token_reuse` to the backbone, which signs every device out.
 func refresh() -> GSResult:
 	if not store.has_credentials():
-		return GSResult.fail(
-			GSError.CODE_AUTH, "There is no refresh token."
-		)
+		return GSResult.fail(GSError.CODE_AUTH, "There is no refresh token.")
+	if _refreshing:
+		var settled: GSResult = await _refresh_settled
+		return settled
+	_refreshing = true
+	var res := await _rotate()
+	_refreshing = false
+	_refresh_settled.emit(res)
+	return res
 
-	var res := await _http.post_json(
-		config.refresh_endpoint(), {"refreshToken": store.refresh_token()}
-	)
+
+## The backbone retires the old refresh token on every use, so `token_reuse` means a retired token came back (a race or theft) and every device is signed out: clear the store and tell the player.
+func _rotate() -> GSResult:
+	var sent := store.refresh_token()
+	var res := await _http.post_json(config.refresh_endpoint(), {"refreshToken": sent})  # perf-lint: allow alloc one request per rotation
+	if store.refresh_token() != sent:
+		# Signed out, or signed in again, while this was out: the reply is for a session that is gone.
+		return GSResult.fail(GSError.CODE_CANCELLED, "The session changed while it was being refreshed.")
 
 	var code := _envelope_code(res)
 
 	if code == "token_reuse":
 		store.clear()
 		_identity = null
-		GSLog.warn(
-			CHANNEL,
-			"the backbone reported credential reuse and signed every device out"
-		)
+		GSLog.warn(CHANNEL, "the backbone reported credential reuse and signed every device out")
 		session_revoked.emit(
-			"This session was signed out because its credentials were used "
-			+ "from somewhere else."
+			"This session was signed out because its credentials were used from somewhere else."
 		)
 		signed_out.emit()
 		return GSResult.fail(
@@ -506,9 +515,7 @@ func refresh() -> GSResult:
 		store.clear()
 		_identity = null
 		signed_out.emit()
-		return GSResult.fail(
-			GSError.CODE_AUTH, "Please sign in again."
-		)
+		return GSResult.fail(GSError.CODE_AUTH, "Please sign in again.")
 
 	if not res.ok:
 		# A network failure is not a sign-out. Keeping the stored token means a
@@ -550,19 +557,11 @@ func _accept_tokens(d: Dictionary) -> GSResult:
 		# Failing to persist is not failing to sign in: the player is
 		# authenticated for this session and will simply have to log in again
 		# next launch.
-		GSLog.warn(
-			CHANNEL,
-			"signed in, but the credentials could not be saved",
-			{"detail": saved.error.detail}
-		)
+		GSLog.warn(CHANNEL, "signed in, but the credentials could not be saved", {"detail": saved.error.detail})
 
 	_schedule_refresh()
 
-	GSLog.info(
-		CHANNEL,
-		"signed in",
-		{"user": _identity.label(), "expires_in": expires_in}
-	)
+	GSLog.info(CHANNEL, "signed in", {"user": _identity.label(), "expires_in": expires_in})
 
 	signed_in.emit(_identity)
 	return GSResult.success(_identity)
@@ -610,17 +609,16 @@ func _on_refresh_due() -> void:
 
 
 ## Signs out, telling the backbone to retire the whole token family; [param local_only] skips the network call, for when offline.
+## The backbone finds the family by the access token, so an expired one is refreshed first.
 func sign_out(local_only: bool = false) -> GSResult:
 	if not local_only and store.has_credentials():
-		var res := await _http.post_json(
-			config.revoke_endpoint(), {"refreshToken": store.refresh_token()}
-		)
+		var res := await valid_access_token()
+		if not store.has_credentials():
+			return GSResult.success(true)  # Already over, and that path emitted signed_out.
+		if res.ok:
+			res = await _http.post_json(config.revoke_endpoint(), {}, {"Authorization": "Bearer %s" % res.value})  # perf-lint: allow string_build once per sign-out
 		if not res.ok:
-			GSLog.warn(
-				CHANNEL,
-				"could not revoke the session on the backbone; clearing it locally",
-				{"why": res.code()}
-			)
+			GSLog.warn(CHANNEL, "could not revoke the session on the backbone; clearing it locally", {"why": res.code()})
 
 	store.clear()
 	_identity = null
@@ -657,11 +655,12 @@ func fetch_profile() -> GSResult:
 	if not token.ok:
 		return token
 
-	var res := await _http.get_json(
-		config.me_endpoint(), {"Authorization": "Bearer %s" % token.value}
-	)
+	var asked_for := account_key()
+	var res := await _http.get_json(config.me_endpoint(), {"Authorization": "Bearer %s" % token.value})
 	if not res.ok:
 		return res.wrap("Could not load your profile.")
+	if not store.has_credentials() or account_key() != asked_for:
+		return GSResult.fail(GSError.CODE_CANCELLED, "The session changed while your profile was loading.")
 
 	var unwrapped := _unwrap(res.value)
 	if not unwrapped.ok:

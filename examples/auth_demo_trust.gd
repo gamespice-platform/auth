@@ -564,6 +564,90 @@ func _test_empty_ticket_keys(keys: Dictionary) -> void:
 	_done()
 
 
+## A backbone that rotates: every reply takes three frames, and calls are kept with their bearer.
+class RotatingStub extends GSHttp:
+	var calls: Array[Dictionary] = []
+
+	func post_json(path: String, body: Variant, headers: Dictionary = {}) -> GSResult:
+		calls.append({"path": path, "body": body, "bearer": str(headers.get("Authorization", ""))})
+		var n := calls.size()
+		for _i in 3:
+			await get_tree().process_frame
+		return GSResult.success({"ok": true, "data": {"accessToken": "at%d" % n, "refreshToken": "rt%d" % n,
+			"expiresIn": 900, "user": {"id": "42", "name": "Linus"}}})
+
+	func get_json(_path: String, _headers: Dictionary = {}) -> GSResult:
+		for _i in 3:
+			await get_tree().process_frame
+		return GSResult.success({"ok": true, "data": {"user": {"id": "42", "name": "Linus"}}})
+
+
+## Overlapping refreshes, and a sign-out while a request is out.
+func _test_session_races() -> void:
+	_line("")
+	_section("[b]session races[/b]")
+
+	var client := GSAuthClient.new()
+	client.auto_sign_in = false
+	client.config_file = ""
+	client.config = GSAuthConfig.new()
+	client.config.token_store_path = "user://gs_auth_test_races.dat"
+	add_child(client)
+	client.start()
+	var stub := RotatingStub.new()
+	client.add_child(stub)
+	client._http = stub
+
+	client.store.set_tokens("old", "rt0", 0)
+	var first: Array[GSResult] = []
+	var ask := func() -> void: first.append(await client.refresh())
+	ask.call()
+	var second := await client.refresh()
+	await get_tree().process_frame
+	_check("overlapping refreshes send one request", stub.calls.size() == 1, second)
+	_check("and both callers get its answer", second.ok and first.size() == 1 and first[0].ok, second)
+	_check("the rotated pair is stored", client.store.refresh_token() == "rt1", second)
+
+	stub.calls.clear()
+	first.clear()
+	ask.call()
+	await client.sign_out(true)
+	for _i in 6:
+		await get_tree().process_frame
+	_check("a refresh out at sign-out does not sign back in", not client.is_signed_in()
+		and not client.store.has_credentials(), null)
+	_check("and says so", first.size() == 1 and not first[0].ok, null)
+
+	client.store.set_tokens("old", "rt0", 0)
+	await client.refresh()
+	var profile: Array[GSResult] = []
+	var read := func() -> void: profile.append(await client.fetch_profile())
+	read.call()
+	await client.sign_out(true)
+	for _i in 6:
+		await get_tree().process_frame
+	_check("a profile read out at sign-out is dropped", client.identity() == null
+		and profile.size() == 1 and not profile[0].ok, null)
+
+	client.store.set_tokens("live", "rt0", 9000)
+	stub.calls.clear()
+	await client.sign_out()
+	_check("sign-out revokes with the access token", stub.calls.size() == 1
+		and stub.calls[0]["bearer"] == "Bearer live", null)
+	_check("and clears the store", not client.store.has_credentials(), null)
+
+	client.store.set_tokens("stale", "rt0", 0)
+	stub.calls.clear()
+	await client.sign_out()
+	_check("an expired token is refreshed first, then revoked", stub.calls.size() == 2
+		and stub.calls[1]["bearer"] == "Bearer at1", null)
+	_check("and nothing stays signed in", not client.is_signed_in(), null)
+
+	client.queue_free()
+	await get_tree().process_frame
+	_done()
+
+
 ## Answers the keys fetch with the empty list a site without a signing key publishes.
 class EmptyKeysStub extends GSHttp:
 	func get_json(_path: String, _headers: Dictionary = {}) -> GSResult:

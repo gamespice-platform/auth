@@ -11,7 +11,7 @@ Verified against website-city's source. If these drift, gs-auth breaks here:
 | `POST /api/app/v1/auth/device` | `~/types/app-api/contract.ts` `DeviceStartRequest` | `GSAuthClient.start_device_login` |
 | `POST /api/app/v1/auth/token` | `DeviceTokenRequest`, `TokenResponse` | `GSAuthClient._poll_for_token` |
 | `POST /api/app/v1/auth/refresh` | `RefreshRequest` | `GSAuthClient.refresh` |
-| `POST /api/app/v1/auth/revoke` | none | `GSAuthClient.sign_out` |
+| `POST /api/app/v1/auth/revoke` | no body; the bearer names the session, and its whole token family is retired | `GSAuthClient.sign_out` |
 | `GET /api/app/v1/me` | `SessionUserSchema` | issuer + legacy `INTROSPECT` without a backbone |
 | `POST /api/app/v1/play/join-token` | `{ audience, address? }` → `{ token, audience, expiresIn, addressVerified? }` (address sent and verification required only with `bind_join_address`) | `GSAuthClient.request_join_token` |
 | `POST /api/integration/v1/player/introspect` | website-city `docs/api/integration-api.md` | `GSAuthServer` INTROSPECT with a backbone |
@@ -25,7 +25,7 @@ Details that are easy to get wrong and are already handled:
 
 - **Poll outcomes are 202 with an error envelope**, not HTTP failures. `authorization_pending`, `slow_down`, `access_denied`, `expired_token` are read from the JSON `code`, which `GSHttp` preserves as the error's detail; `_envelope_code()` recovers it without a second request.
 - **`slow_down` must be honoured** over the configured interval. Polling faster than told burns the grant.
-- **`token_reuse` on refresh is not a generic error.** The backbone has signed every device out. `GSAuthClient` clears the store and emits `session_revoked` so the UI can show a security notice.
+- **`token_reuse` on refresh is not a generic error.** The backbone has signed every device out. `GSAuthClient` clears the store and emits `session_revoked` so the UI can show a security notice. The backbone gives no grace for a repeat, so overlapping `refresh()` calls share one request, and a reply that arrives after a sign-out is dropped.
 - **`ClientInfoSchema.platform` has no `web` member.** A browser build reports `unknown` via `GSPlatform.backbone_platform()` rather than failing validation.
 - **Integration requests need `ts` (Unix *seconds*) and `nonce`.** Milliseconds are refused by the backbone's skew window. `GSBackboneClient._stamp()` is the only place this is done.
 - **A retry is a new request with a new nonce.** The backbone refuses a nonce it has seen, so `GSHttp`'s own retry (which resends the same bytes) is off for the backbone client, and `GSBackboneClient` retries transport errors, 5xx and 429 itself (`max_retries`, 0 = never), stamping each attempt. A failure after retries keeps the first one's status and body in its detail and context (`first_http`, `first_error`, `attempts`): the first is usually the real fault.
