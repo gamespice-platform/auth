@@ -1,3 +1,5 @@
+<p align="right"><a href="README.md">← Back to docs</a></p>
+
 # API levels
 
 What each level of `GSAuthApi` added. The bump rule is on `GSAddonApi`.

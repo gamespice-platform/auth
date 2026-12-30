@@ -1,3 +1,5 @@
+<p align="right"><a href="README.md">← Back to docs</a></p>
+
 # The backbone: contracts and the URL
 
 The family's view of website-city is in [docs/backbone.md](../../../docs/backbone.md); this is gs-auth's half.

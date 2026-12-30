@@ -1,3 +1,5 @@
+<p align="right"><a href="README.md">← Back to docs</a></p>
+
 # Security decisions worth not undoing
 
 - **`GSJwt` pins the algorithm at the call site.** `verify_rs256` requires `alg == "RS256"` and refuses anything else. Reading `alg` from the token and dispatching on it is the classic JWT vulnerability: you get handed `{"alg":"none"}`, or an HS256 token signed with the RSA *public* key as the HMAC secret. `examples/auth_demo.tscn` tests exactly that attack.

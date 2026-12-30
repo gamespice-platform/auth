@@ -1,3 +1,5 @@
+<p align="right"><a href="README.md">← Back to docs</a></p>
+
 # Tickets, the issuer, and one seat per account
 
 ## The central design problem, and the answer

@@ -1,3 +1,5 @@
+<p align="right"><a href="README.md">← Back to docs</a></p>
+
 # Strategies, local profiles, and providers
 
 ## The four strategies
