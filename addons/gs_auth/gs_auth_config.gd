@@ -207,7 +207,7 @@ func sensitive_keys() -> PackedStringArray:
 const CFG_ADDON := "gs-auth"
 
 
-## Applies [param file_name] from `cfg/addons/gs_auth/`, then the operator's `cfg/server/addons/gs_auth/`.
+## Applies [param file_name] from `cfg/addon/gs_auth/`, then the operator's `cfg/server/addon/gs_auth/`.
 ## A flat [param legacy_dir]/[param file_name] is still read (one WARN) while no new copy exists.
 ## Secrets stay file-only: the environment and command line still refuse them.
 func apply_cfg_file(file_name: String = "auth.yml", legacy_dir: String = "res://cfg") -> GSResult:
