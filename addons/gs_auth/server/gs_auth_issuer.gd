@@ -1,6 +1,6 @@
 @tool
 class_name GSAuthIssuer
-extends Node
+extends GSSimAuthIssuerNode
 
 ## Mints connect tickets: the publisher runs one, game servers do not.
 ##
@@ -489,124 +489,6 @@ func _start_listener() -> GSResult:
 	return GSResult.success(true)
 
 
-func _process(_delta: float) -> void:
-	if _tcp == null:
-		return
-
-	while _tcp.is_connection_available():
-		var peer := _tcp.take_connection()
-		if peer == null:
-			continue
-
-		if _connections.size() >= max_connections:
-			_respond(peer, 503, {"error": "Too many connections."})
-			continue
-
-		_connections.append({
-			"peer": peer,
-			"buffer": PackedByteArray(),
-			"address": peer.get_connected_host(),
-			"opened_at": Time.get_ticks_msec(),
-			"continued": false,
-			"dispatched": false,
-		})
-
-	var still_open: Array[Dictionary] = []
-
-	for conn in _connections:
-		if _poll_connection(conn):
-			still_open.append(conn)
-		elif not bool(conn["dispatched"]):
-			# A dispatched connection belongs to the coroutine handling it, which
-			# writes the response and closes the socket itself. Closing it here
-			# would cut the reply off mid-await.
-			(conn["peer"] as StreamPeerTCP).disconnect_from_host()
-
-	_connections = still_open
-
-
-## Reads what has arrived and dispatches once a whole request is present.
-##
-## Returns false when the connection should leave the poll list. The body is accumulated and measured against Content-Length, since one poll can see a segment boundary, not the request's end.
-func _poll_connection(conn: Dictionary) -> bool:
-	var peer: StreamPeerTCP = conn["peer"]
-	peer.poll()
-
-	if peer.get_status() != StreamPeerTCP.STATUS_CONNECTED:
-		return false
-
-	var available := peer.get_available_bytes()
-	if available > 0:
-		var chunk := peer.get_data(available)
-		if chunk[0] != OK:
-			return false
-		var buffer: PackedByteArray = conn["buffer"]
-		buffer.append_array(chunk[1])
-		conn["buffer"] = buffer
-
-	var buffer_now: PackedByteArray = conn["buffer"]
-
-	# The cap covers the accumulated request. Checking one read's worth says
-	# nothing about the total: a sender that trickles bytes never trips a
-	# per-read limit however much it eventually sends.
-	if buffer_now.size() > max_request_bytes:
-		_respond(peer, 413, {"error": "Request too large."})
-		return false
-
-	if Time.get_ticks_msec() - int(conn["opened_at"]) > int(request_timeout_sec * 1000.0):
-		if not buffer_now.is_empty():
-			_respond(peer, 408, {"error": "Request timed out."})
-		return false
-
-	var headers_end := _find_headers_end(buffer_now)
-	if headers_end < 0:
-		return true
-
-	var head := buffer_now.slice(0, headers_end).get_string_from_utf8()
-	var lines := head.split("\r\n")
-
-	var request_line := lines[0].split(" ") if not lines.is_empty() else PackedStringArray()
-	if request_line.size() < 2:
-		_respond(peer, 400, {"error": "Malformed request."})
-		return false
-
-	var length_header := _header(lines, "content-length")
-	var content_length := 0
-	if length_header != "":
-		if not length_header.is_valid_int():
-			_respond(peer, 400, {"error": "Malformed Content-Length."})
-			return false
-		content_length = length_header.to_int()
-		if content_length < 0:
-			_respond(peer, 400, {"error": "Malformed Content-Length."})
-			return false
-
-	# Refuse an oversized body on its announced length rather than waiting to
-	# accumulate it and refuse the same request having already paid for it.
-	if headers_end + 4 + content_length > max_request_bytes:
-		_respond(peer, 413, {"error": "Request too large."})
-		return false
-
-	# curl and every other client that sends this waits for the interim response
-	# before writing the body — which for a body over ~1 KB is the default. Without
-	# it the request only arrives after the client gives up waiting.
-	if not bool(conn["continued"]) \
-		and _header(lines, "expect").to_lower() == "100-continue":
-		conn["continued"] = true
-		peer.put_data("HTTP/1.1 100 Continue\r\n\r\n".to_utf8_buffer())
-
-	if buffer_now.size() - (headers_end + 4) < content_length:
-		return true
-
-	var body := buffer_now.slice(
-		headers_end + 4, headers_end + 4 + content_length
-	).get_string_from_utf8()
-
-	conn["dispatched"] = true
-	_dispatch(conn, request_line[0], request_line[1], lines, body)
-	return false
-
-
 ## Routes one complete request. Owns the socket from here on.
 func _dispatch(
 	conn: Dictionary,
@@ -730,15 +612,6 @@ func _release_for_token(access_token: String) -> GSResult:
 	)
 
 	return GSResult.success({"released": had})
-
-
-## Index of the CRLFCRLF ending the headers, or -1 while they are still arriving. Scanned over bytes: a body split mid-UTF-8 decodes to a replacement character and shifts every later offset.
-static func _find_headers_end(buffer: PackedByteArray) -> int:
-	for i in range(0, maxi(0, buffer.size() - 3)):
-		if buffer[i] == 13 and buffer[i + 1] == 10 \
-			and buffer[i + 2] == 13 and buffer[i + 3] == 10:
-			return i
-	return -1
 
 
 ## First value for [param name], matched case-insensitively as HTTP requires.
