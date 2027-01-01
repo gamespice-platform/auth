@@ -417,6 +417,7 @@ func _hold_session(uid: String, server_id: String, confirmed: bool) -> void:
 
 
 ## Forgets sessions whose lease has run out. Cheap, so it runs on every read.
+# hot-script: rules runs at load, on an event or for tools. Per-tick work here: WRITE IT IN RUST.
 func _sweep_sessions() -> void:
 	var now := Time.get_unix_time_from_system()
 	if now - _last_session_sweep < 1.0:

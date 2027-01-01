@@ -256,6 +256,7 @@ func lookup_user(
 
 
 ## POSTs to an arbitrary integration endpoint, with stamping and headers applied (the party endpoints, say).
+# hot-script: rules runs at load, on an event or for tools. Per-tick work here: WRITE IT IN RUST.
 func post_integration(path: String, body: Dictionary) -> GSResult:
 	if not _started:
 		return GSResult.fail(GSError.CODE_STATE, "Not started.")
@@ -296,6 +297,7 @@ static func encode_query(params: Dictionary) -> String:
 
 
 ## POSTs [param body] stamped afresh on every attempt; [param body] itself is not changed.
+# hot-script: rules runs at load, on an event or for tools. Per-tick work here: WRITE IT IN RUST.
 func _signed_post(url: String, body: Dictionary) -> GSResult:
 	var send := func() -> GSResult:
 		var payload := body.duplicate()
@@ -310,6 +312,7 @@ func _signed_post(url: String, body: Dictionary) -> GSResult:
 ## A failure after retries keeps the FIRST failure in its detail and context
 ## ([code]first_http[/code], [code]first_error[/code], [code]attempts[/code]): the first is
 ## usually the real fault, and a later one is often only its echo.
+# hot-script: rules runs at load, on an event or for tools. Per-tick work here: WRITE IT IN RUST.
 func _signed(send: Callable, what: String) -> GSResult:
 	var wait := backoff_remaining_sec()
 	if wait > 0.0:
@@ -326,6 +329,7 @@ func _signed(send: Callable, what: String) -> GSResult:
 
 
 ## Seconds left of the pause after failed calls; 0 when calls go out.
+# hot-script: rules runs at load, on an event or for tools. Per-tick work here: WRITE IT IN RUST.
 func backoff_remaining_sec() -> float:
 	return maxf(0.0, float(_resume_at_msec - Time.get_ticks_msec()) / 1000.0)
 
@@ -335,6 +339,7 @@ static func is_backoff(res: GSResult) -> bool:
 	return res != null and res.error != null and res.error.context.get("backoff", false)
 
 
+# hot-script: rules runs at load, on an event or for tools. Per-tick work here: WRITE IT IN RUST.
 func _track_health(res: GSResult) -> void:
 	if res.ok:
 		if _fail_streak > 0:
@@ -355,6 +360,7 @@ func _track_health(res: GSResult) -> void:
 		})
 
 
+# hot-script: rules runs at load, on an event or for tools. Per-tick work here: WRITE IT IN RUST.
 func _signed_attempts(send: Callable, what: String) -> GSResult:
 	var first: GSResult = null
 	var res: GSResult = null
@@ -392,6 +398,7 @@ func _signed_attempts(send: Callable, what: String) -> GSResult:
 
 
 ## Transport errors, 5xx and 429 are retried; any other 4xx is a refusal, and resending it only spends the rate limit.
+# hot-script: rules runs at load, on an event or for tools. Per-tick work here: WRITE IT IN RUST.
 static func _worth_retry(res: GSResult) -> bool:
 	if not res.is_retryable():
 		return false
@@ -405,6 +412,7 @@ func _stamp(body: Dictionary) -> void:
 	body["nonce"] = GSHash.random_hex(16)
 
 
+# hot-script: rules runs at load, on an event or for tools. Per-tick work here: WRITE IT IN RUST.
 func _headers() -> Dictionary:
 	return {
 		"Authorization": "Bearer %s" % config.integration_token,

@@ -384,6 +384,7 @@ func server_users_endpoint() -> String:
 	return _api("/api/content/server/integration/users")
 
 
+# hot-script: rules runs at load, on an event or for tools. Per-tick work here: WRITE IT IN RUST.
 func integration_endpoint(path: String) -> String:
 	return _api("/api/integration/v1/" + path.trim_prefix("/"))
 
@@ -393,5 +394,6 @@ func app_endpoint(path: String) -> String:
 	return _api("/api/app/v1/" + path.trim_prefix("/"))
 
 
+# hot-script: rules runs at load, on an event or for tools. Per-tick work here: WRITE IT IN RUST.
 func _api(path: String) -> String:
 	return backbone_url.trim_suffix("/") + path
