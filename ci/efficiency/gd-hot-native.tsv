@@ -119,11 +119,8 @@ addons/gs_auth/local/gs_local_profiles.gd::is_open::hot_gdscript	1
 addons/gs_auth/local/gs_local_profiles.gd::remove::hot_gdscript	7
 addons/gs_auth/local/gs_local_profiles.gd::rename::hot_gdscript	21
 addons/gs_auth/local/gs_local_profiles.gd::verify::hot_gdscript	31
-addons/gs_auth/server/gs_auth_issuer.gd::_find_headers_end::hot_gdscript	5
 addons/gs_auth/server/gs_auth_issuer.gd::_header::hot_gdscript	5
 addons/gs_auth/server/gs_auth_issuer.gd::_hold_session::hot_gdscript	10
-addons/gs_auth/server/gs_auth_issuer.gd::_poll_connection::hot_gdscript	54
-addons/gs_auth/server/gs_auth_issuer.gd::_process::hot_gdscript	24
 addons/gs_auth/server/gs_auth_issuer.gd::_reason::hot_gdscript	12
 addons/gs_auth/server/gs_auth_issuer.gd::_release_for_token::hot_gdscript	11
 addons/gs_auth/server/gs_auth_issuer.gd::_resolve_token::hot_gdscript	30

@@ -49,11 +49,7 @@ addons/gs_auth/client/gs_auth_client.gd::get_app::untyped_array	1
 addons/gs_auth/client/gs_auth_client.gd::join_token_from_reply::alloc	1
 addons/gs_auth/client/gs_auth_client.gd::join_token_from_reply::dynamic_call	2
 addons/gs_auth/client/gs_auth_client.gd::join_token_from_reply::string_build	1
-addons/gs_auth/client/gs_auth_client.gd::post_app::alloc	1
-addons/gs_auth/client/gs_auth_client.gd::post_app::string_build	1
 addons/gs_auth/client/gs_auth_client.gd::post_app::untyped_array	1
-addons/gs_auth/client/gs_auth_client.gd::refresh::alloc	1
-addons/gs_auth/client/gs_auth_client.gd::refresh::string_build	1
 addons/gs_auth/client/gs_auth_client.gd::release_session::alloc	3
 addons/gs_auth/client/gs_auth_client.gd::release_session::string_build	2
 addons/gs_auth/client/gs_auth_client.gd::release_session::untyped_array	1
@@ -139,9 +135,6 @@ addons/gs_auth/server/gs_auth_issuer.gd::_dispatch::untyped_array	1
 addons/gs_auth/server/gs_auth_issuer.gd::_header::string_build	1
 addons/gs_auth/server/gs_auth_issuer.gd::_hold_session::alloc	1
 addons/gs_auth/server/gs_auth_issuer.gd::_hold_session::string_build	1
-addons/gs_auth/server/gs_auth_issuer.gd::_poll_connection::alloc	6
-addons/gs_auth/server/gs_auth_issuer.gd::_poll_connection::untyped_array	1
-addons/gs_auth/server/gs_auth_issuer.gd::_process::alloc	3
 addons/gs_auth/server/gs_auth_issuer.gd::_release_for_token::alloc	2
 addons/gs_auth/server/gs_auth_issuer.gd::_report_for_server::untyped_array	1
 addons/gs_auth/server/gs_auth_issuer.gd::_resolve_token::alloc	1
