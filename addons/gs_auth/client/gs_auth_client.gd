@@ -388,6 +388,7 @@ func start_device_login() -> GSResult:
 
 
 ## Polls `/auth/token` until the user approves, denies, or it expires.
+# hot-script: rules runs once per sign-in. Per-tick work here: WRITE IT IN RUST.
 func _poll_for_token(
 	device_code: String,
 	verifier: String,
@@ -710,6 +711,7 @@ func request_ticket(issuer_url: String, server_id: String) -> GSResult:
 ## Asks for a connect ticket for the server at [param address], the address THIS client dialled, never one a server announced (a hostile server naming another's id would get a ticket valid there).
 ##
 ## [param issuer_url] defaults to [member GSAuthConfig.ticket_issuer_url]; [param nonce] is the server's challenge for this connection and binds the ticket to it.
+# hot-script: rules runs once per sign-in. Per-tick work here: WRITE IT IN RUST.
 func request_ticket_for_address(
 	address: String, issuer_url: String = "", nonce: String = ""
 ) -> GSResult:

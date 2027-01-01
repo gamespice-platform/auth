@@ -172,6 +172,7 @@ func _load_signing_key() -> GSResult:
 
 
 ## Validates a backbone access token and mints a ticket for [param server_id], without HTTP of our own (embed the issuer by calling this).
+# hot-script: rules runs once per sign-in. Per-tick work here: WRITE IT IN RUST.
 func issue_for_token(
 	access_token: String,
 	server_id: String
@@ -196,6 +197,7 @@ func issue_for_token(
 
 
 ## Mints a ticket for a player whose identity is already established; public so a service that knows who is asking can skip the backbone round trip, and so session rules are testable without one.
+# hot-script: rules runs once per sign-in. Per-tick work here: WRITE IT IN RUST.
 func issue_for_identity(
 	identity: GSAuthIdentity,
 	server_id: String
@@ -491,6 +493,7 @@ func _start_listener() -> GSResult:
 
 
 ## Routes one complete request. Owns the socket from here on.
+# hot-script: rules runs once per sign-in. Per-tick work here: WRITE IT IN RUST.
 func _dispatch(
 	conn: Dictionary,
 	method: String,

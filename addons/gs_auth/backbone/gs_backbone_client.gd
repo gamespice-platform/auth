@@ -235,6 +235,7 @@ func report_users(
 
 
 ## Resolves an in-game name to a site member, within a party only; it is not a general name lookup.
+# hot-script: rules runs once per sign-in. Per-tick work here: WRITE IT IN RUST.
 func lookup_user(
 	party_id: String,
 	name: String,

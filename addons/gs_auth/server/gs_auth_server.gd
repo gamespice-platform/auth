@@ -270,6 +270,7 @@ func _on_service_registered(service: StringName, instance: Object) -> void:
 ## Resolves a client's credential to an identity.
 ##
 ## [param credential] keys: [code]ticket[/code], [code]access_token[/code], [code]username[/code], [code]password[/code], [code]device_id[/code], [code]name[/code]. [param rate_key] scopes the attempt limit (the peer's address); [param connection_nonce] is the host's nonce for THIS connection, and a ticket bound to another is refused.
+# hot-script: rules runs once per sign-in. Per-tick work here: WRITE IT IN RUST.
 func authenticate(
 	credential: Dictionary,
 	rate_key: Variant = null,
@@ -342,6 +343,7 @@ func authenticate(
 
 
 ## Applies the guest fallback and records the outcome, shared by the provider path and the built-in strategies so both get the same rules, counters and signals.
+# hot-script: rules runs once per sign-in. Per-tick work here: WRITE IT IN RUST.
 func _finish(
 	res: GSResult,
 	key: Variant,

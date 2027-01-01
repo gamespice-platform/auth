@@ -59,6 +59,7 @@ func expires_in() -> int:
 
 
 ## Records a credential pair from the backbone's `TokenResponse`.
+# hot-script: rules runs once per sign-in. Per-tick work here: WRITE IT IN RUST.
 func set_tokens(
 	access: String,
 	refresh: String,

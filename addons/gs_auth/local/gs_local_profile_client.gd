@@ -99,6 +99,7 @@ func has_profile(server_id: String) -> bool:
 
 
 ## Stores what a server just issued. Call this the moment a creation is answered.
+# hot-script: rules runs once per sign-in. Per-tick work here: WRITE IT IN RUST.
 func remember(
 	server_id: String,
 	id: String,

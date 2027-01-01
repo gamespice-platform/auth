@@ -9,6 +9,7 @@ const CHANNEL := "auth.ticket"
 
 
 ## Mints a ticket. Issuer side only; needs the private key.
+# hot-script: rules runs once per sign-in. Per-tick work here: WRITE IT IN RUST.
 static func issue(
 	identity: GSAuthIdentity,
 	server_id: String,
@@ -56,6 +57,7 @@ static func issue(
 ## Verifies a ticket and returns its [GSAuthIdentity].
 ##
 ## [param expected_server_id] must match the audience; [code]""[/code] disables the check and makes every ticket universal.
+# hot-script: rules runs once per sign-in. Per-tick work here: WRITE IT IN RUST.
 static func verify(
 	ticket: String,
 	public_key_pem: String,

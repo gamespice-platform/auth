@@ -18,6 +18,7 @@ const DEFAULT_LEEWAY_SEC := 60
 
 
 ## Signs a payload with an RSA private key.
+# hot-script: rules runs once per sign-in. Per-tick work here: WRITE IT IN RUST.
 static func encode_rs256(
 	payload: Dictionary,
 	private_key_pem: String,
@@ -105,6 +106,7 @@ static func peek(token: String) -> GSResult:
 ## Verifies a token against an RSA public key and checks its time claims.
 ##
 ## [param expected_algorithm] is pinned by the caller and must match the token's [code]alg[/code], or [code]none[/code] and HS256-with-the-public-key forgeries pass.
+# hot-script: rules runs once per sign-in. Per-tick work here: WRITE IT IN RUST.
 static func verify_rs256(
 	token: String,
 	public_key_pem: String,
@@ -159,6 +161,7 @@ static func verify_rs256(
 
 
 ## Verifies a token against a shared secret and checks its time claims.
+# hot-script: rules runs once per sign-in. Per-tick work here: WRITE IT IN RUST.
 static func verify_hs256(
 	token: String,
 	secret: String,
@@ -240,6 +243,7 @@ static func _sha256(text: String) -> PackedByteArray:
 
 
 ## Standard claims for a new token.
+# hot-script: rules runs once per sign-in. Per-tick work here: WRITE IT IN RUST.
 static func base_claims(
 	issuer: String,
 	subject: String,

@@ -75,6 +75,7 @@ func _make_guest(credential: Dictionary) -> GSResult:
 ## Applies a client-requested display name, when the identity has none of its own.
 ## Only guests may name themselves: a signed-in player showing an arbitrary name is
 ## impersonation, and the account name is all a server can vouch for.
+# hot-script: rules runs once per sign-in. Per-tick work here: WRITE IT IN RUST.
 func _apply_requested_name(
 	identity: GSAuthIdentity,
 	credential: Dictionary
@@ -139,6 +140,7 @@ func _load_accounts() -> GSResult:
 ## Adds or replaces a local account and writes the file.
 ##
 ## For an admin console command. Never expose it to unauthenticated clients.
+# hot-script: rules runs once per sign-in. Per-tick work here: WRITE IT IN RUST.
 func upsert_local_account(
 	username: String,
 	password: String,
