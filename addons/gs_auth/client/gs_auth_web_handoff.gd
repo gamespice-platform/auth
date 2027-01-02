@@ -92,11 +92,25 @@ static func guests_allowed(auth: Dictionary) -> bool:
 	return bool(auth.get("guest", true))
 
 
-## The single-use code block, or an empty Dictionary.
-static func handoff(auth: Dictionary) -> Dictionary:
+## The single-use code block, or an empty Dictionary. Also empty when its address is not [method redeemable].
+static func handoff(auth: Dictionary, configured: String = "") -> Dictionary:
 	var raw: Variant = auth.get("handoff")
+	return raw as Dictionary if raw is Dictionary and redeemable(raw, configured) else {}
 
-	return raw as Dictionary if raw is Dictionary else {}
+
+## Whether a page may name this block's redeemUrl as where the code goes: HTTPS, this machine, or the configured backbone.
+# hot-script: rules once per page sign-in.
+static func redeemable(block: Variant, configured: String) -> bool:
+	var fields: Dictionary[Variant, Variant] = block as Dictionary
+	var url: String = fields.get("redeemUrl") if fields.get("redeemUrl") is String else ""
+	var ours := configured.trim_suffix("/")
+	if not url.begins_with("http://") or (ours != "" and url.begins_with(ours) and url.substr(ours.length()).begins_with("/")):
+		return true
+	var host := url.substr(7).get_slice("/", 0)
+	if host.contains("@"):
+		return false
+	host = host.substr(0, host.find("]") + 1) if host.begins_with("[") else host.get_slice(":", 0)
+	return host == "localhost" or host == "[::1]" or (host.is_valid_ip_address() and host.begins_with("127."))
 
 
 ## Forgets the code once spent, so the credential lives only as long as it is needed.

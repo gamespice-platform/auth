@@ -408,6 +408,17 @@ func _test_wrong_key_flood(issuer: GSAuthIssuer, key: String) -> void:
 	)
 	_check("and the real server is still heard", still_heard.ok, still_heard)
 
+	# One address sending token after token runs out; success and a proxy do not.
+	var limits := GSAuthAddressLimits.new(3, 8)
+	var far := "198.51.100.7"
+	for _i in range(6):
+		limits.charge(far)
+		limits.refund(far)
+	for _i in range(3):
+		_check("successful token checks are free", limits.charge(far), null)
+	_check("failed token checks are limited per address", not limits.charge(far), null)
+	_check("a loopback proxy is not one caller", limits.charge("127.0.0.1"), null)
+
 
 func _test_single_session(keys: Dictionary) -> void:
 	_section("[b]single session[/b]")

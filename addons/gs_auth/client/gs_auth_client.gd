@@ -180,7 +180,7 @@ func try_web_handoff(wait_sec: float = 3.0) -> GSResult:
 			return s
 
 	var auth := await _await_page_auth(wait_sec)
-	var code_block := GSAuthWebHandoff.handoff(auth)
+	var code_block := GSAuthWebHandoff.handoff(auth, config.backbone_url)
 
 	if code_block.is_empty():
 		return GSResult.fail(

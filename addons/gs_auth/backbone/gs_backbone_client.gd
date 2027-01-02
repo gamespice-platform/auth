@@ -120,11 +120,8 @@ func start() -> GSResult:
 func _exit_tree() -> void:
 	if register_as != &"" and GSRegistry.get_service(register_as) == self:
 		GSRegistry.unregister(register_as)
-
-	# A final "offline" so the listing does not show a dead server as full for
-	# however long the backbone's staleness window is.
-	if _started and _http != null:
-		pass
+	# No final report is sent here: a request cannot finish during teardown, so
+	# await report_offline() before shutting down.
 
 
 ## Reports offline and waits for it. Call before shutting down.

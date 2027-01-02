@@ -180,6 +180,15 @@ func _test_app_refusal() -> void:
 ##
 ## A loopback stub answers the one good code once and refuses others like the site (400 `invalid_grant`). Armed by: posting to a launcher-named URL, and skipping the empty-code guard.
 func _test_launcher_handoff() -> void:
+	var ours := "https://example.test"
+	_check("a page may name an HTTPS backbone or this machine",
+		GSAuthWebHandoff.redeemable({"redeemUrl": "https://other.test/redeem"}, ours)
+		and GSAuthWebHandoff.redeemable({"redeemUrl": "http://127.0.0.1:3000/redeem"}, ours)
+		and GSAuthWebHandoff.redeemable({"redeemUrl": "http://[::1]:3000/redeem"}, ours), null)
+	_check("and not a plain-HTTP remote one",
+		not GSAuthWebHandoff.redeemable({"redeemUrl": "http://other.test/redeem"}, ours)
+		and not GSAuthWebHandoff.redeemable({"redeemUrl": "http://127.0.0.1.other.test/redeem"}, ours)
+		and not GSAuthWebHandoff.redeemable({"redeemUrl": "http://localhost@other.test/redeem"}, ours), null)
 	_line("")
 	_section("[b]launcher handoff[/b]")
 
