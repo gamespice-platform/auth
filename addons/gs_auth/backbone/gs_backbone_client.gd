@@ -358,7 +358,6 @@ func _track_health(res: GSResult) -> void:
 		})
 
 
-# hot-script: rules runs at load, on an event or for tools. Per-tick work here: WRITE IT IN RUST.
 func _signed_attempts(send: Callable, what: String) -> GSResult:
 	var first: GSResult = null
 	var res: GSResult = null

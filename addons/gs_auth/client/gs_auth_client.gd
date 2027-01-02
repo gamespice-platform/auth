@@ -700,9 +700,7 @@ func request_ticket(issuer_url: String, server_id: String) -> GSResult:
 	var ticket := str(d.get("ticket", ""))
 
 	if ticket == "":
-		return GSResult.fail(
-			GSError.CODE_PARSE, "The issuer returned no ticket."
-		)
+		return GSResult.fail(GSError.CODE_PARSE, "The issuer returned no ticket.")
 
 	GSLog.debug(CHANNEL, "connect ticket issued", {"server": server_id})
 	return GSResult.success(ticket)
