@@ -103,8 +103,61 @@ func _test_local_accounts() -> void:
 
 	server.queue_free()
 	DirAccess.remove_absolute(path)
+	await _test_attempt_budget()
 	_line("")
 	_done()
+
+
+## A success gives back only its own attempt, and sign-ups have their own limit.
+func _test_attempt_budget() -> void:
+	var path := "user://gs_auth_test_budget.json"
+	var profiles_path := "user://gs_auth_test_budget_profiles.json"
+	DirAccess.remove_absolute(path)
+	DirAccess.remove_absolute(profiles_path)
+	var config := GSAuthConfig.new()
+	config.strategy = GSAuthConfig.Strategy.LOCAL
+	config.local_accounts_path = path
+	config.allow_local_profiles = true
+	config.local_profiles_path = profiles_path
+	config.allow_guests = false
+	config.auth_attempts_per_minute = 3
+	config.signups_per_minute = 1
+
+	var server := GSAuthServer.new()
+	server.name = "BudgetAuthServer"
+	server.config = config
+	server.config_file = ""
+	server.register_service = false
+	add_child(server)
+	server.start()
+	server.upsert_local_account("grace", "correct-horse-battery", "Grace", "ADMIN")
+
+	var good := {"username": "grace", "password": "correct-horse-battery"}
+	var wrong := {"username": "grace", "password": "wrong"}
+	await server.authenticate(wrong, "guesser")
+	await server.authenticate(wrong, "guesser")
+	var between := await server.authenticate(good, "guesser")
+	_check("a player inside the budget signs in", between.ok, between)
+	await server.authenticate(wrong, "guesser")
+	var after := await server.authenticate(wrong, "guesser")
+	_check(
+		"a success does not clear earlier failures",
+		after.code() == GSError.CODE_RATE_LIMITED,
+		after
+	)
+
+	var first := await server.authenticate({"local_profile_new": {"name": "One"}}, "joiner")
+	var second := await server.authenticate({"local_profile_new": {"name": "Two"}}, "joiner")
+	_check("one sign-up is allowed", first.ok, first)
+	_check(
+		"sign-ups have their own limit",
+		second.code() == GSError.CODE_RATE_LIMITED,
+		second
+	)
+
+	server.queue_free()
+	DirAccess.remove_absolute(path)
+	DirAccess.remove_absolute(profiles_path)
 
 
 

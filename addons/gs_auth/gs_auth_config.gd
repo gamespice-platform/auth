@@ -180,6 +180,15 @@ var ticket_public_keys: Dictionary = {}
 ## Authentication attempts per client per minute.
 @export_range(1, 100, 1) var auth_attempts_per_minute: int = 10
 
+## New local profiles per client per minute; a successful sign-up is not given back.
+@export_range(1, 100, 1) var signups_per_minute: int = 3
+
+## Ticket issuer: token checks that may fail per caller address per minute; 0 removes the limit. Loopback is exempt.
+@export_range(0, 6000, 1) var bad_tokens_per_minute: int = 30
+
+## Ticket issuer: unfinished requests one address may hold, loopback exempt; 0 removes the limit.
+@export_range(0, 4096, 1) var max_connections_per_address: int = 8
+
 ## Backbone requests per minute from this process, so a retry loop cannot get the integration credential rate-limited or revoked.
 @export_range(1, 6000, 10) var backbone_requests_per_minute: int = 120
 

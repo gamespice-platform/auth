@@ -53,7 +53,7 @@ var discover_audience_tries: int = 130
 ## A player let in through `/me` before the credential loads is keyed by account id, splitting profile, avatar and bans from the identity they get a minute later.
 var scoped_only: bool = false
 
-var _limiter: GSRateLimiter = null
+var _limiter: GSAuthAttemptBudget = null
 
 ## Spent ticket ids: jti -> expiry unix seconds.
 var _spent_tickets: Dictionary = {}
@@ -165,10 +165,7 @@ func start() -> GSResult:
 	if not profiles.ok:
 		return profiles
 
-	_limiter = GSRateLimiter.new(
-		float(config.auth_attempts_per_minute) / 60.0,
-		float(config.auth_attempts_per_minute)
-	)
+	_limiter = GSAuthAttemptBudget.new(config.auth_attempts_per_minute, config.signups_per_minute)
 
 	if register_service:
 		GSRegistry.register(SERVICE, self)
@@ -291,13 +288,14 @@ func authenticate(
 		credential.get("device_id", "anonymous")
 	)
 
-	if not _limiter.allow(key):
+	var wait := _limiter.take(key, credential)
+	if wait >= 0.0:
 		# Rate limiting runs before providers, so a custom provider cannot turn this server into a hammer on an external service.
 		var err := GSError.make(
 			GSError.CODE_RATE_LIMITED,
 			"Too many sign-in attempts. Please wait a moment."
 		)
-		err.retry_after = _limiter.retry_after(key)
+		err.retry_after = wait
 		_stats["rejected"] += 1
 		_log_refusal(err, key, credential)
 		rejected.emit(err.message, "rate limited")
@@ -374,10 +372,8 @@ func _finish(
 			_stats["guests"] += 1
 		else:
 			_stats["ok"] += 1
-			# A successful sign-in clears the attempt budget: the limit exists to
-			# throttle guessing, not to throttle a player who has just proved who
-			# they are and may need to reconnect.
-			_limiter.reset(key)
+			# Only its own attempt: a reconnect costs nothing, earlier failures still count.
+			_limiter.refund(key)
 			_refused_run = 0
 			_warned_run = false
 			if _verifier_down:

@@ -59,6 +59,7 @@ var _http: GSHttp = null
 var _tcp: TCPServer = null
 var _private_key: String = ""
 var _limiter: GSRateLimiter = null
+var _addresses: GSAuthAddressLimits = null
 var _connections: Array[Dictionary] = []
 var _issued_count: int = 0
 
@@ -104,6 +105,7 @@ func start() -> GSResult:
 	_limiter = GSRateLimiter.new(
 		float(tickets_per_minute) / 60.0, float(tickets_per_minute)
 	)
+	_addresses = GSAuthAddressLimits.new(config.bad_tokens_per_minute, config.max_connections_per_address)
 
 	if session_keys_file != "":
 		var keys := _load_server_keys()
@@ -222,8 +224,7 @@ func issue_for_identity(
 				{"user": identity.label(), "on": held, "wanted": server_id}
 			)
 			session_conflict.emit(identity.uid, held, server_id)
-			# The server is named so the player knows what to leave. It is
-			# their own whereabouts; nothing about anybody else is disclosed.
+			# Names the server to leave: their own whereabouts, nothing about anybody else.
 			return GSResult.fail(
 				GSError.CODE_FORBIDDEN,
 				"You are already connected to %s. Leave it before joining "
@@ -245,8 +246,7 @@ func issue_for_identity(
 
 	_issued_count += 1
 
-	# Tracked whether or not the rule is on, so turning it on later starts from
-	# what is known rather than from nothing, and so describe() can answer.
+	# Tracked even with the rule off, so turning it on later and describe() have the facts.
 	_hold_session(identity.uid, server_id, false)
 
 	GSLog.info(
@@ -531,6 +531,10 @@ func _dispatch(
 	var request := parsed as Dictionary
 	var server_id := str(request.get("serverId", ""))
 	var res: GSResult = null
+	var resolves := path.begins_with("/ticket") or path.begins_with("/session/release")
+	if resolves and not _addresses.charge(address):
+		_respond(peer, 429, {"error": "Too many requests.", "code": GSError.CODE_RATE_LIMITED})
+		return
 
 	# This issuer is id-only; the by-address shape is the backbone's. Say so, not "no server".
 	if path.begins_with("/ticket") and server_id == "" and (request.has("address") or request.has("nonce")):
@@ -548,6 +552,8 @@ func _dispatch(
 		_respond(peer, 404, {"error": "Not found."})
 		return
 
+	if resolves and res.ok:
+		_addresses.refund(address)
 	if not res.ok:
 		request_refused.emit(res.error.message, address)
 		_respond(
